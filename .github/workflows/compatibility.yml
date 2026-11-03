@@ -10,7 +10,7 @@ on:
       scriptella_version:
         description: Scriptella version to test
         required: false
-        default: '1.5'
+        default: '1.7.0'
 
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
       - name: Run database compatibility test
         run: ./run-db-test.sh "${{ matrix.database }}" "-Dscriptella.version=${SCRIPTELLA_VERSION}"
         env:
-          SCRIPTELLA_VERSION: ${{ inputs.scriptella_version || '1.5' }}
+          SCRIPTELLA_VERSION: ${{ inputs.scriptella_version || '1.7.0' }}
 
       - name: Upload compatibility report
         if: always()

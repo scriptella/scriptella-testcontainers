@@ -60,7 +60,7 @@ run the first three wrapper commands separately.
 Extra Maven arguments are forwarded, which makes snapshot testing convenient:
 
 ```shell
-./run-db-test.sh postgresql -Dscriptella.version=1.6-SNAPSHOT
+./run-db-test.sh postgresql -Dscriptella.version=1.8-SNAPSHOT
 ```
 
 Each report records the database, pinned container image, effective Scriptella
@@ -73,11 +73,11 @@ The database selector is owned by the wrapper; do not pass a forwarded
 
 GitHub Actions runs the same wrapper in one parallel Linux job per database.
 The `scriptella-etl` workflow also installs its current source locally and runs
-this suite against that `1.6-SNAPSHOT` build.
+this suite against the current development snapshot.
 
-## Test status for Scriptella 1.6 (latest release)
+## Test status for Scriptella 1.7.0 (latest release)
 
-[![DB CI pipeline: PG, MariaDB, Oracle, MSSQL](docs/scriptella-testcontainers-tested.svg)](https://github.com/scriptella/scriptella-testcontainers/blob/main/docs/compatibility-results.md#2026-10-05--scriptella-16)
+[![DB CI pipeline: PG, MariaDB, Oracle, MSSQL](docs/scriptella-testcontainers-tested.svg)](https://github.com/scriptella/scriptella-testcontainers/blob/main/docs/compatibility-results.md#2026-11-03--scriptella-170)
 
 | Database | Container image | Result |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ the property:
 
 ```shell
 mvn -f ../scriptella-etl/pom.xml install -DskipTests
-mvn verify -Dscriptella.version=1.6-SNAPSHOT
+mvn verify -Dscriptella.version=1.8-SNAPSHOT
 ```
 
 The override selects the same version for both `scriptella-core` and
