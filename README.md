@@ -75,6 +75,22 @@ GitHub Actions runs the same wrapper in one parallel Linux job per database.
 The `scriptella-etl` workflow also installs its current source locally and runs
 this suite against the current development snapshot.
 
+## Packaged migration regressions
+
+Point the tests at an unpacked Scriptella 1.8 distribution with MySQL
+Connector/J 26.7.0 and MariaDB Connector/J 3.5.7 in `lib/`.
+
+```sh
+TZ=UTC mvn test -Dtest=MySqlFamilyMigrationTest \
+  -Dscriptella.migration.launcher=/absolute/path/to/bin/scriptella.sh
+```
+
+The tests start MySQL 8.4.11 and MariaDB 11.8.8 and run the packaged
+schema and ETL commands. They verify same-engine fractional temporal
+precision and MySQL's handling of insertable timestamp defaults and
+target-computed values. The launcher property enables these cases
+independently of the published-version smoke tests.
+
 ## Test status for Scriptella 1.7.0 (latest release)
 
 [![DB CI pipeline: PG, MariaDB, Oracle, MSSQL](docs/scriptella-testcontainers-tested.svg)](https://github.com/scriptella/scriptella-testcontainers/blob/main/docs/compatibility-results.md#2026-11-03--scriptella-170)
