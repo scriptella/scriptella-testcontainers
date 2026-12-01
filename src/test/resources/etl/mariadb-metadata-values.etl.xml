@@ -1,0 +1,13 @@
+<!DOCTYPE etl SYSTEM "http://scriptella.org/dtd/etl.dtd">
+<etl>
+    <connection id="source" driver="mariadb" url="${source.url}"
+                user="${source.user}" password="${source.password}"/>
+    <connection id="destination" driver="mariadb" url="${destination.url}"
+                user="${destination.user}" password="${destination.password}"/>
+    <query connection-id="source">
+        SELECT unsigned_id FROM metadata_types
+        <script connection-id="destination">
+            INSERT INTO metadata_types (unsigned_id) VALUES (?unsigned_id)
+        </script>
+    </query>
+</etl>

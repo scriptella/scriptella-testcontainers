@@ -34,6 +34,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,6 +43,7 @@ import java.util.Properties;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs the shared Scriptella compatibility-test contract against MariaDB.
@@ -83,6 +85,37 @@ class MariaDbSmokeTest {
         try (Connection connection = MARIADB.createConnection("")) {
             assertEquals(3, countRows(connection, "etl_destination"));
             assertEquals(0, countRowsWhereId(connection, "etl_destination", 999));
+        }
+    }
+
+    @Test
+    void inspectsMetadataAndCopiesUnsignedBigint() throws Exception {
+        try (Connection connection = MARIADB.createConnection("");
+             var statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE metadata_types (unsigned_id BIGINT UNSIGNED)");
+            // JDBC metadata establishes what the pinned driver reports.
+            // The ETL copy below exercises Scriptella reading and binding those values.
+            try (ResultSet columns = connection.getMetaData()
+                    .getColumns(connection.getCatalog(), null, "metadata_types", "unsigned_id")) {
+                assertTrue(columns.next());
+                assertEquals(Types.BIGINT, columns.getInt("DATA_TYPE"));
+                assertEquals("BIGINT UNSIGNED", columns.getString("TYPE_NAME"));
+                assertEquals(20, columns.getInt("COLUMN_SIZE"));
+            }
+            statement.executeUpdate("""
+                    INSERT INTO metadata_types VALUES (18446744073709551615)
+                    """);
+        }
+
+        executeFixture("/etl/mariadb-metadata-values.etl.xml");
+
+        try (Connection connection = MARIADB.createConnection("");
+             var statement = connection.createStatement();
+             var rows = statement.executeQuery("""
+                    SELECT COUNT(*) FROM metadata_types WHERE unsigned_id = 18446744073709551615
+                    """)) {
+            assertTrue(rows.next());
+            assertEquals(2, rows.getInt(1));
         }
     }
 

@@ -34,6 +34,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -44,6 +45,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs the shared Scriptella compatibility-test contract against Oracle Free.
@@ -84,6 +86,54 @@ class OracleSmokeTest {
         try (Connection connection = ORACLE.createConnection("")) {
             assertEquals(3, countRows(connection, "etl_destination"));
             assertEquals(0, countRowsWhereId(connection, "etl_destination", 999));
+        }
+    }
+
+    @Test
+    void inspectsMetadataAndCopiesOracleFloatAndDate() throws Exception {
+        try (Connection connection = ORACLE.createConnection("");
+             var statement = connection.createStatement()) {
+            statement.execute("""
+                    CREATE TABLE METADATA_TYPES (
+                        EXACT_FLOAT FLOAT(126), NATIVE_FLOAT BINARY_FLOAT, DAY_AND_TIME DATE
+                    )
+                    """);
+            // JDBC metadata establishes what the pinned driver reports.
+            // The ETL copy below exercises Scriptella reading and binding those values.
+            try (ResultSet columns = connection.getMetaData()
+                    .getColumns(null, connection.getSchema(), "METADATA_TYPES", null)) {
+                assertTrue(columns.next());
+                assertEquals("EXACT_FLOAT", columns.getString("COLUMN_NAME"));
+                assertEquals("FLOAT", columns.getString("TYPE_NAME"));
+                assertEquals(Types.FLOAT, columns.getInt("DATA_TYPE"));
+                assertEquals(126, columns.getInt("COLUMN_SIZE"));
+
+                assertTrue(columns.next());
+                assertEquals("NATIVE_FLOAT", columns.getString("COLUMN_NAME"));
+                assertEquals("BINARY_FLOAT", columns.getString("TYPE_NAME"));
+                assertEquals(100, columns.getInt("DATA_TYPE"));
+
+                assertTrue(columns.next());
+                assertEquals("DAY_AND_TIME", columns.getString("COLUMN_NAME"));
+                assertEquals("DATE", columns.getString("TYPE_NAME"));
+                assertEquals(Types.TIMESTAMP, columns.getInt("DATA_TYPE"));
+            }
+            statement.executeUpdate("""
+                    INSERT INTO METADATA_TYPES (NATIVE_FLOAT, DAY_AND_TIME)
+                    VALUES (1.25, TO_DATE('2025-01-02 03:04:05', 'YYYY-MM-DD HH24:MI:SS'))
+                    """);
+        }
+
+        executeFixture("/etl/oracle-metadata-values.etl.xml");
+
+        try (Connection connection = ORACLE.createConnection("");
+             var statement = connection.createStatement();
+             var rows = statement.executeQuery("""
+                    SELECT COUNT(*) FROM METADATA_TYPES WHERE NATIVE_FLOAT = 1.25
+                    AND DAY_AND_TIME = TO_DATE('2025-01-02 03:04:05', 'YYYY-MM-DD HH24:MI:SS')
+                    """)) {
+            assertTrue(rows.next());
+            assertEquals(2, rows.getInt(1));
         }
     }
 
