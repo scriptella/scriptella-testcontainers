@@ -91,9 +91,9 @@ precision and MySQL's handling of insertable timestamp defaults and
 target-computed values. The launcher property enables these cases
 independently of the published-version smoke tests.
 
-## Test status for Scriptella 1.7.0 (latest release)
+## Test status for Scriptella 1.8.0 (latest release)
 
-[![DB CI pipeline: PG, MariaDB, Oracle, MSSQL](docs/scriptella-testcontainers-tested.svg)](https://github.com/scriptella/scriptella-testcontainers/blob/main/docs/compatibility-results.md#2026-11-03--scriptella-170)
+[![DB CI pipeline: PG, MariaDB, Oracle, MSSQL](docs/scriptella-testcontainers-tested.svg)](https://github.com/scriptella/scriptella-testcontainers/blob/main/docs/compatibility-results.md#2026-12-07--scriptella-180)
 
 | Database | Container image | Result |
 | --- | --- | --- |
